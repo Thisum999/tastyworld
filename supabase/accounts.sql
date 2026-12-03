@@ -1,0 +1,205 @@
+-- ============================================================
+-- Tasty World — reader accounts, recipe submissions & email log
+-- Run this once in the Supabase SQL Editor, AFTER supabase/schema.sql.
+-- Safe to run again.
+--
+-- Adds:
+--   public.readers            one row per registered reader (name, email, email prefs)
+--   public.recipe_submissions recipes written by readers, waiting for your approval
+--   public.email_log          a record of every email the site has sent
+--   public.unsubscribe_reader(token)  one-click unsubscribe, callable without signing in
+-- ============================================================
+
+-- ---------- 1. readers ----------
+create table if not exists public.readers (
+  id                 uuid primary key references auth.users(id) on delete cascade,
+  email              text,
+  name               text,
+  notify_new_recipes boolean not null default true,
+  marketing_opt_in   boolean not null default true,
+  notify_token       uuid not null default gen_random_uuid(),
+  created_at         timestamptz not null default now(),
+  updated_at         timestamptz not null default now()
+);
+
+create index if not exists readers_created_idx on public.readers (created_at desc);
+
+alter table public.readers enable row level security;
+
+grant select, insert, update on public.readers to authenticated;
+grant select, insert, update on public.readers to service_role;
+
+drop policy if exists "readers read their own profile" on public.readers;
+create policy "readers read their own profile"
+  on public.readers
+  for select
+  to authenticated
+  using (auth.uid() = id or public.is_site_admin());
+
+drop policy if exists "readers create their own profile" on public.readers;
+create policy "readers create their own profile"
+  on public.readers
+  for insert
+  to authenticated
+  with check (auth.uid() = id);
+
+drop policy if exists "readers update their own profile" on public.readers;
+create policy "readers update their own profile"
+  on public.readers
+  for update
+  to authenticated
+  using (auth.uid() = id)
+  with check (auth.uid() = id);
+
+-- Every new auth user (email/password or Google) gets a reader row here,
+-- with the name Google or the sign-up form supplied.
+create or replace function public.handle_new_reader()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  insert into public.readers (id, email, name)
+  values (
+    new.id,
+    coalesce(new.email, ''),
+    coalesce(
+      new.raw_user_meta_data ->> 'full_name',
+      new.raw_user_meta_data ->> 'name',
+      ''
+    )
+  )
+  on conflict (id) do nothing;
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_reader();
+
+-- ---------- 2. recipe submissions ----------
+create table if not exists public.recipe_submissions (
+  id           uuid primary key default gen_random_uuid(),
+  user_id      uuid not null references auth.users(id) on delete cascade,
+  author_name  text,
+  author_email text,
+  title        text not null,
+  category     text,
+  time         text,
+  serves       text,
+  difficulty   text,
+  excerpt      text,
+  image_url    text,
+  ingredients  text not null,
+  steps        text not null,
+  notes        text,
+  status       text not null default 'pending'
+               check (status in ('pending', 'approved', 'rejected')),
+  admin_note   text,
+  recipe_id    text,
+  created_at   timestamptz not null default now(),
+  reviewed_at  timestamptz
+);
+
+create index if not exists recipe_submissions_status_idx
+  on public.recipe_submissions (status, created_at desc);
+create index if not exists recipe_submissions_user_idx
+  on public.recipe_submissions (user_id, created_at desc);
+
+alter table public.recipe_submissions enable row level security;
+
+grant select, insert on public.recipe_submissions to authenticated;
+grant select, insert, update, delete on public.recipe_submissions to service_role;
+grant update on public.recipe_submissions to authenticated;
+
+-- A reader may only file a pending submission as themselves.
+drop policy if exists "readers submit their own recipe" on public.recipe_submissions;
+create policy "readers submit their own recipe"
+  on public.recipe_submissions
+  for insert
+  to authenticated
+  with check (auth.uid() = user_id and status = 'pending');
+
+-- A reader sees their own submissions; you see every one of them.
+drop policy if exists "own submissions or admin" on public.recipe_submissions;
+create policy "own submissions or admin"
+  on public.recipe_submissions
+  for select
+  to authenticated
+  using (auth.uid() = user_id or public.is_site_admin());
+
+-- Only you can approve, reject or edit a submission.
+drop policy if exists "admin reviews submissions" on public.recipe_submissions;
+create policy "admin reviews submissions"
+  on public.recipe_submissions
+  for update
+  to authenticated
+  using (public.is_site_admin())
+  with check (public.is_site_admin());
+
+drop policy if exists "admin deletes submissions" on public.recipe_submissions;
+create policy "admin deletes submissions"
+  on public.recipe_submissions
+  for delete
+  to authenticated
+  using (public.is_site_admin());
+
+-- ---------- 3. email log ----------
+create table if not exists public.email_log (
+  id         uuid primary key default gen_random_uuid(),
+  kind       text not null default 'promotion',
+  subject    text not null,
+  recipients integer not null default 0,
+  failed     integer not null default 0,
+  status     text not null default 'sent',
+  detail     text,
+  sent_by    text,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists email_log_created_idx on public.email_log (created_at desc);
+
+alter table public.email_log enable row level security;
+
+grant select on public.email_log to authenticated;
+grant select, insert on public.email_log to service_role;
+
+drop policy if exists "admin reads the email log" on public.email_log;
+create policy "admin reads the email log"
+  on public.email_log
+  for select
+  to authenticated
+  using (public.is_site_admin());
+
+-- ---------- 4. one-click unsubscribe ----------
+-- Called by unsubscribe.html with the token from the email footer. Works
+-- without signing in, and only ever turns email off.
+create or replace function public.unsubscribe_reader(p_token uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  changed integer;
+begin
+  update public.readers
+     set notify_new_recipes = false,
+         marketing_opt_in = false,
+         updated_at = now()
+   where notify_token = p_token;
+  get diagnostics changed = row_count;
+  return changed > 0;
+end;
+$$;
+
+grant execute on function public.unsubscribe_reader(uuid) to anon, authenticated;
+
+-- ---------- 5. quick check ----------
+-- After running this file you should see three tables and one trigger:
+--   select table_name from information_schema.tables
+--    where table_schema = 'public' order by table_name;
+--   select tgname from pg_trigger where tgname = 'on_auth_user_created';
