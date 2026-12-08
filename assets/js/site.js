@@ -816,7 +816,7 @@ function pageRecipe() {
         <div class="shop-this">
           <img src="${esc(product.image)}" alt="${esc(product.title)}" width="116" height="116" loading="lazy" decoding="async">
           <div>
-            <p class="eyebrow" style="margin-bottom:6px">Shop this recipe</p>
+            <p class="eyebrow" style="margin-bottom:6px">Our pick</p>
             <h3>${esc(product.title)}</h3>
             <div class="p-stars"><span class="stars">${starsMarkup(product.rating) || "★★★★★"}</span><b>${esc(product.rating || "4.8")}</b>${product.reviews ? `<span>(${esc(product.reviews)})</span>` : ""}</div>
             <p class="small muted" style="margin:8px 0">${esc(product.blurb)}</p>
