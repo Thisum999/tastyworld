@@ -368,7 +368,6 @@
       <span class="notif-row__body">
         <span class="notif-row__kind">${label}</span>
         <strong>${A.esc(n.title || "")}</strong>
-        ${n.body ? `<span class="notif-row__text">${A.esc(n.body)}</span>` : ""}
         <span class="notif-row__when" data-when="${A.esc(A.when(n.created_at))}">${A.esc(A.when(n.created_at))}${n.read_at ? "" : " · new"}</span>
       </span>
     </a>`;
@@ -389,7 +388,7 @@
       ${rows.length ? `<div class="notif-list">${rows.map(notifRow).join("")}</div>` : `
       <div class="empty-state" style="margin:0">
         <strong>No news yet</strong>
-        Every new recipe and shop pick lands here the moment it is published — save the ones you like for later.
+        New recipes and shop picks show up here.
       </div>`}
     </div>`;
   }
