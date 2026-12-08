@@ -840,7 +840,7 @@ function pageRecipe() {
         <div class="shop-more">
           <div class="shop-more__head">
             <p class="eyebrow" style="margin-bottom:4px">Better together</p>
-            <p class="small muted" style="margin:0">Explore more picks from the shop</p>
+            <p class="small muted" style="margin:0">Two more picks from the shop</p>
           </div>
           <ul class="shop-more__list">
             ${extras.map((x) => `
