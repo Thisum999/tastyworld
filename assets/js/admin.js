@@ -721,7 +721,7 @@ function recipesView(c) {
             <option value="">— none —</option>
             ${(c.products || []).map((p) => `<option value="${esc(p.id)}" ${p.id === r.productId ? "selected" : ""}>${esc(p.title)} (${esc(p.brand)})</option>`).join("")}
           </select>
-          <span class="hint">Shown as a “Our pick” card under the method, plus a sticky buy bar on mobile.</span>
+          <span class="hint">Shown as an “Our pick” card under the method, plus a sticky buy bar on mobile.</span>
         </div>
       </div>
       <div class="form-actions">
