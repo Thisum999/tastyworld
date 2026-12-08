@@ -546,6 +546,12 @@
   color: var(--muted);
 }
 .notif-row.is-new .notif-row__kind { color: var(--clay); }
-.notif-row__body strong { font-size: .96rem; line-height: 1.35; }
-.notif-row__text { font-size: .86rem; color: var(--muted); }
+.notif-row__body strong {
+  font-size: .96rem;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
 .notif-row__when { font-size: .74rem; color: var(--muted); }
