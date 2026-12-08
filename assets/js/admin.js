@@ -899,6 +899,14 @@ function productsView(c) {
 }
 
 /* ---------------- settings ---------------- */
+function bundleSelect(id, ids, index, products) {
+  const chosen = (ids || [])[index] || "";
+  return `<select id="${id}">
+    <option value="">— next product in the list —</option>
+    ${products.map((p) => `<option value="${esc(p.id)}" ${p.id === chosen ? "selected" : ""}>${esc(p.title)} (${esc(p.price)})</option>`).join("")}
+  </select>`;
+}
+
 function settingsView(c) {
   const s = c.site || {};
   const products = c.products || [];
@@ -936,6 +944,18 @@ function settingsView(c) {
           </select>
           <span class="hint">Shown as the large offer band on the home page and at the end of journal posts.</span>
         </div>
+
+        <div class="form-section">Better together bundle</div>
+        <div class="field"><label for="setBundle1">Bundle pick 1</label>
+          ${bundleSelect("setBundle1", s.bundleIds, 0, products)}
+        </div>
+        <div class="field"><label for="setBundle2">Bundle pick 2</label>
+          ${bundleSelect("setBundle2", s.bundleIds, 1, products)}
+        </div>
+        <div class="field"><label for="setBundle3">Bundle pick 3</label>
+          ${bundleSelect("setBundle3", s.bundleIds, 2, products)}
+        </div>
+        <div class="field full"><span class="hint" style="margin-top:2px">The three products listed under the main pick at the end of every recipe. Leave one empty and the next product in your list fills that slot; the main pick itself is never repeated.</span></div>
       </div>
       <div class="form-actions"><button class="btn btn--primary" type="submit">Save settings</button></div>
     </form>
@@ -1280,6 +1300,7 @@ function saveSettings() {
     ratingScore: val("setRating"),
     ratingCount: val("setRatingCount"),
     featuredProductId: val("setFeatured"),
+    bundleIds: [val("setBundle1"), val("setBundle2"), val("setBundle3")].filter(Boolean),
     heroStat1: val("setStat1"), heroStat1Label: val("setStat1L"),
     heroStat2: val("setStat2"), heroStat2Label: val("setStat2L"),
     heroStat3: val("setStat3"), heroStat3Label: val("setStat3L")
