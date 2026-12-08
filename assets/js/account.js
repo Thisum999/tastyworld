@@ -375,7 +375,8 @@
   }
 
   function notifCard(notes) {
-    const rows = notes || [];
+    /* Only the two newest — the card is a nudge, not a feed. */
+    const rows = (notes || []).slice(0, 2);
     const unread = rows.filter((n) => !n.read_at).length;
     return `
     <div class="acct-card" id="notifCard">
@@ -669,7 +670,7 @@
     }
     let notes = [];
     try {
-      notes = await T.listNotifications();
+      notes = await T.listNotifications(2);
     } catch (e) {
       notes = [];
     }
