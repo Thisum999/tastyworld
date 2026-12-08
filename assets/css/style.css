@@ -177,6 +177,9 @@ p:last-child { margin-bottom: 0; }
   transition: color .2s, border-color .2s;
 }
 .link-more:hover { color: var(--clay); border-color: var(--clay); }
+.link-more--arrow { display: inline-flex; align-items: center; gap: 6px; }
+.link-more--arrow svg { width: 14px; height: 14px; flex: 0 0 14px; transition: transform .2s; }
+.link-more--arrow:hover svg { transform: translateX(2px); }
 
 /* ---------- header ---------- */
 .site-header {
