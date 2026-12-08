@@ -853,7 +853,7 @@ function pageRecipe() {
               <a class="btn btn--ghost btn--sm" href="${esc(x.url || "shop.html")}" target="_blank" rel="sponsored noopener">View</a>
             </li>`).join("")}
           </ul>
-          <a class="link-more" href="shop.html">All shop picks</a>
+          <a class="link-more link-more--arrow" href="shop.html">All shop picks ${ICONS.arrow}</a>
         </div>` : ""}` : ""}
       </div>
     </div>
