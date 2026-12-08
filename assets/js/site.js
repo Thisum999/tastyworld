@@ -767,8 +767,18 @@ function pageRecipe() {
   }
 
   const product = (c.products || []).find((p) => p.id === r.productId);
-  /* The other picks that ride along under the main one, as a small bundle. */
-  const extras = product ? (c.products || []).filter((p) => p.id !== product.id).slice(0, 2) : [];
+  /* The three picks that ride along under the main one. The admin chooses them
+     in Settings → Better together bundle; any slot left empty (or already shown
+     as the main pick) is topped up from the rest of the product list. */
+  const allProducts = c.products || [];
+  const picked = ((c.site || {}).bundleIds || [])
+    .map((id) => allProducts.find((p) => p.id === id))
+    .filter(Boolean);
+  const extras = product
+    ? picked.concat(allProducts.filter((x) => !picked.some((y) => y.id === x.id)))
+        .filter((x) => x.id !== product.id)
+        .slice(0, 3)
+    : [];
   const more = live.filter((x) => x.id !== r.id).slice(0, 3);
   document.title = r.title + " | " + (c.site.brand || "Tasty World");
 
@@ -843,7 +853,7 @@ function pageRecipe() {
               <a class="btn btn--ghost btn--sm" href="${esc(x.url || "shop.html")}" target="_blank" rel="sponsored noopener">View</a>
             </li>`).join("")}
           </ul>
-          <a class="link-more" href="shop.html">All shop picks ${ICONS.arrow}</a>
+          <a class="link-more" href="shop.html">All shop picks</a>
         </div>` : ""}` : ""}
       </div>
     </div>
