@@ -767,6 +767,8 @@ function pageRecipe() {
   }
 
   const product = (c.products || []).find((p) => p.id === r.productId);
+  /* The other picks that ride along under the main one, as a small bundle. */
+  const extras = product ? (c.products || []).filter((p) => p.id !== product.id).slice(0, 2) : [];
   const more = live.filter((x) => x.id !== r.id).slice(0, 3);
   document.title = r.title + " | " + (c.site.brand || "Tasty World");
 
@@ -823,7 +825,26 @@ function pageRecipe() {
             <div class="p-price"><span class="now">${esc(product.price)}</span>${product.was ? `<span class="was">${esc(product.was)}</span>` : ""}${savePercent(product.price, product.was) ? `<span class="save">${savePercent(product.price, product.was)}</span>` : ""}</div>
             <a class="btn btn--primary btn--sm" href="${esc(product.url)}" target="_blank" rel="sponsored noopener" style="margin-top:10px">${esc(product.cta || "View the offer")} ${ICONS.arrow}</a>
           </div>
-        </div>` : ""}
+        </div>
+        ${extras.length ? `
+        <div class="shop-more">
+          <div class="shop-more__head">
+            <p class="eyebrow" style="margin-bottom:4px">Better together</p>
+            <p class="small muted" style="margin:0">Two more picks from the shop</p>
+          </div>
+          <ul class="shop-more__list">
+            ${extras.map((x) => `
+            <li>
+              <img src="${esc(x.image)}" alt="${esc(x.title)}" width="64" height="64" loading="lazy" decoding="async">
+              <div class="shop-more__info">
+                <strong>${esc(x.title)}</strong>
+                <span class="shop-more__price">${esc(x.price)}${x.was ? ` <s>${esc(x.was)}</s>` : ""}</span>
+              </div>
+              <a class="btn btn--ghost btn--sm" href="${esc(x.url || "shop.html")}" target="_blank" rel="sponsored noopener">View</a>
+            </li>`).join("")}
+          </ul>
+          <a class="link-more" href="shop.html">All shop picks ${ICONS.arrow}</a>
+        </div>` : ""}` : ""}
       </div>
     </div>
   </section>
